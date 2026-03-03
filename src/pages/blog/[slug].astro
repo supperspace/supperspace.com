@@ -1,0 +1,52 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const allPosts = await getCollection("blog");
+  const posts = allPosts.filter((post) => !post.data.draft).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+  return posts.map((post, index) => ({
+    params: { slug: post.slug },
+    props: {
+      post,
+      prevPost: posts[index + 1] ?? null,
+      nextPost: posts[index - 1] ?? null
+    }
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content } = await render(post);
+---
+
+<BaseLayout title={`${post.data.title} | Supperspace`} description={post.data.description}>
+  <article class="prose prose-slate max-w-none card dark:prose-invert">
+    <h1>{post.data.title}</h1>
+    <p class="text-sm text-slate-600 dark:text-slate-400">
+      <time datetime={post.data.date.toISOString()}>
+        {post.data.date.toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "numeric"
+        })}
+      </time>
+    </p>
+    <Content />
+  </article>
+
+  {(prevPost || nextPost) && (
+    <nav class="mt-12 flex flex-col gap-3 border-t border-slate-200 pt-6 text-sm dark:border-slate-800">
+      {nextPost && (
+        <a href={`/blog/${nextPost.slug}/`} class="no-underline hover:underline">
+          Newer: {nextPost.data.title}
+        </a>
+      )}
+      {prevPost && (
+        <a href={`/blog/${prevPost.slug}/`} class="no-underline hover:underline">
+          Older: {prevPost.data.title}
+        </a>
+      )}
+    </nav>
+  )}
+</BaseLayout>
